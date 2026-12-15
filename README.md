@@ -39,7 +39,7 @@ python setup_models.py
 python gijirokku.py --no-word
 ```
 
-`v0.1.0` のようなタグを push すると、GitHub Actions がインストーラーを作り、
-Windows 上で動作確認してから Releases に載せます。
+GitHub の Releases 画面で `v0.1.0` のようなタグを付けて公開すると、GitHub Actions がインストーラーを作り、
+Windows 上で動作確認してから、その Release に添付します（10 分ほど）。
 
 同梱しているモデルなどのライセンスは [LICENSES.txt](LICENSES.txt) にあります。
