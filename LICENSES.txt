@@ -1,0 +1,18 @@
+gijirokku のインストーラーには、次のソフトウェアと学習済みモデルが含まれます。
+
+[学習済みモデル]
+- ReazonSpeech zipformer (sherpa-onnx-zipformer-ja-reazonspeech-2024-08-01)
+  Reazon Human Interaction Lab / k2-fsa   Apache License 2.0
+- Silero VAD   Silero Team   MIT License
+- pyannote segmentation-3.0   CNRS / Herve Bredin   MIT License
+- TitaNet-Small (nemo_en_titanet_small)   NVIDIA   CC BY 4.0（ONNX 形式に変換されたもの）
+
+[ソフトウェア]
+- sherpa-onnx   Apache License 2.0
+- ONNX Runtime   MIT License
+- NumPy   BSD 3-Clause License
+- python-sounddevice / PortAudio   MIT License
+- pywin32   PSF 系ライセンス
+- Python   PSF License
+
+各ライセンスの全文は、それぞれの配布元で確認できます。

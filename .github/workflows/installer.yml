@@ -1,0 +1,82 @@
+name: installer
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v4
+        with:
+          path: models
+          key: models-${{ hashFiles('setup_models.py') }}
+      - name: 部品とモデルを用意
+        run: |
+          pip install -r requirements.txt pyinstaller
+          python setup_models.py
+      - name: exe を作る
+        run: >
+          pyinstaller --noconfirm --console --name gijirokku
+          --add-data "models;models"
+          --collect-all sherpa_onnx
+          --hidden-import win32com.client
+          gijirokku.py
+      - name: インストーラーを作る
+        run: |
+          choco install innosetup -y --no-progress
+          $v = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '0.0.0' }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" gijirokku.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Get-Item Output\*.exe | Format-List Name, Length
+      - name: 日本語のフォルダーに入れて動かす
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $B = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models'
+          $N = 'sherpa-onnx-zipformer-ja-reazonspeech-2024-08-01'
+          curl.exe -sSLf -o t.tar.bz2 "$B/$N.tar.bz2"
+          python -c "import tarfile;t=tarfile.open('t.tar.bz2');open('test.wav','wb').write(t.extractfile('$N/test_wavs/3.wav').read())"
+          $dir = "$env:RUNNER_TEMP\佐藤 テスト"
+          $p = Start-Process Output\gijirokku-setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES',"/DIR=`"$dir`"","/LOG=$env:RUNNER_TEMP\i.log" -Wait -PassThru
+          if ($p.ExitCode) { Get-Content $env:RUNNER_TEMP\i.log; exit 1 }
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          # この Windows に Word は無いので、txt に逃がす動きまで確かめる
+          $out = & "$dir\gijirokku.exe" --wav test.wav | Out-String
+          $out
+          if ($LASTEXITCODE) { throw "exit $LASTEXITCODE" }
+          $txt = Get-Content "$env:LOCALAPPDATA\gijirokku\kiroku_*.txt" -Raw -Encoding utf8
+          if ($txt -notmatch 'ヤンバルクイナ') { throw '文字起こしが保存されていません' }
+          if (-not (Test-Path "$env:LOCALAPPDATA\gijirokku\settings.ini")) { throw 'settings.ini がありません' }
+          Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\gijirokku" | Select-Object Name
+          '' | & "$dir\gijirokku.exe" --list
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gijirokku-setup
+          path: Output/gijirokku-setup.exe
+          compression-level: 0
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: gijirokku-setup
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" gijirokku-setup.exe --repo "$GITHUB_REPOSITORY" --title "gijirokku $GITHUB_REF_NAME" --generate-notes

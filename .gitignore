@@ -1,0 +1,8 @@
+models/
+build/
+dist/
+Output/
+__pycache__/
+.venv/
+kiroku_*.txt
+*.wav
